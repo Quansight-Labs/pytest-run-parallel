@@ -230,6 +230,10 @@ def test_thread_unsafe_fixtures(pytester):
         def my_unsafe_fixture_2():
             pass
 
+        @pytest.fixture
+        def benchmark():
+            pass
+
         WARNINGS_IS_THREADSAFE = (
             getattr(sys.flags, "context_aware_warnings", 0) and
             getattr(sys.flags, "thread_inherit_context", 0))
@@ -250,6 +254,9 @@ def test_thread_unsafe_fixtures(pytester):
             assert num_parallel_threads == 1
 
         def test_monkeypatch(monkeypatch, num_parallel_threads):
+            assert num_parallel_threads == 1
+
+        def test_benchmark(benchmark, num_parallel_threads):
             assert num_parallel_threads == 1
 
         def test_recwarn(recwarn, num_parallel_threads):
@@ -283,6 +290,7 @@ def test_thread_unsafe_fixtures(pytester):
             "*::test_capsysbinary PASSED *thread-unsafe*: uses thread-unsafe fixture*",
             "*::test_capfd PASSED *thread-unsafe*: uses thread-unsafe fixture*",
             "*::test_capfdbinary PASSED *thread-unsafe*: uses thread-unsafe fixture*",
+            "*::test_benchmark PASSED *thread-unsafe*: uses thread-unsafe fixture*benchmark*",
             f"*::test_recwarn {WARNINGS_PASS}PASSED*",
             "*::test_custom_fixture_skip PASSED *thread-unsafe*: uses thread-unsafe fixture*",
             "*::test_custom_fixture_skip_2 PASSED *thread-unsafe*: uses thread-unsafe fixture*",

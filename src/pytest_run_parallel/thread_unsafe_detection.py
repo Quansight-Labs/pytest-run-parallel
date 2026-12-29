@@ -56,6 +56,7 @@ THREAD_UNSAFE_FIXTURES = {
     "capfd": False,
     "capfdbinary": False,
     "monkeypatch": False,
+    "benchmark": False,
     "recwarn": WARNINGS_IS_THREADSAFE,
 }
 

@@ -183,6 +183,9 @@ parallel:
 
 - The pytest `capsys`, `capteesys`, `capsysbinary`, `capfd` and `capfdbinary` fixtures
 - The pytest `monkeypath` fixture
+- The `benchmark` fixture from `pytest-benchmark` can only be called once per test.
+  If you run the suite with multiple iterations, use `@pytest.mark.iterations(1)`
+  on benchmark tests to avoid reusing the fixture.
 
 The following fixtures are known to be thread-unsafe on Python 3.13 and older,
 or on 3.14 and newer if Python isn't configured correctly:

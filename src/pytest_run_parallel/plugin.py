@@ -289,19 +289,23 @@ class RunParallelPlugin:
         if n_workers < 0:
             raise ValueError("parallel-threads cannot be negative")
 
-        n_iterations, _ = get_num_iterations(item)
+        n_iterations, iterations_marker_used = get_num_iterations(item)
         if n_iterations < 0:
             raise ValueError("parallel-threads cannot be negative")
 
         if n_workers == 1 and parallel_threads_marker_used:
             self._mark_test_thread_unsafe(item, "test is marked as single-threaded")
 
-        if n_workers > 1:
+        if n_workers > 1 or n_iterations > 1:
             thread_unsafe, reason = self._is_thread_unsafe(item)
             if thread_unsafe:
                 n_workers = 1
+                if not iterations_marker_used:
+                    n_iterations = 1
+                    if not self.skip_thread_unsafe:
+                        item.add_marker(pytest.mark.iterations(1))
                 self._mark_test_thread_unsafe(item, reason)
-            else:
+            elif n_workers > 1:
                 self.run_in_parallel[item.nodeid] = n_workers
 
         if n_workers > 1 or n_iterations > 1:

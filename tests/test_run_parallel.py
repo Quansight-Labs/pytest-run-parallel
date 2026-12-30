@@ -1035,3 +1035,74 @@ def test_xpass_not_treated_as_pass(pytester):
     """)
     result = pytester.runpytest("--parallel-threads=10", "-v")
     result.stdout.fnmatch_lines(["*xpassed in*"])
+
+
+def test_thread_unsafe_with_iterations_cli(pytester):
+    pytester.makepyfile("""
+        import pytest
+        from threading import Lock
+
+        counts = {"unsafe": 0, "detected": 0, "explicit": 0, "safe": 0}
+        lock = Lock()
+
+        @pytest.mark.order(1)
+        @pytest.mark.thread_unsafe
+        def test_marked_thread_unsafe(num_parallel_threads, num_iterations):
+            assert num_parallel_threads == 1
+            assert num_iterations == 1
+            counts["unsafe"] += 1
+
+        @pytest.mark.order(2)
+        def test_detected_thread_unsafe(monkeypatch, num_parallel_threads, num_iterations):
+            assert num_parallel_threads == 1
+            assert num_iterations == 1
+            counts["detected"] += 1
+
+        @pytest.mark.order(3)
+        @pytest.mark.thread_unsafe
+        @pytest.mark.iterations(2)
+        def test_marked_thread_unsafe_explicit_iterations(
+            num_parallel_threads, num_iterations
+        ):
+            assert num_parallel_threads == 1
+            assert num_iterations == 2
+            counts["explicit"] += 1
+
+        @pytest.mark.order(4)
+        def test_thread_safe():
+            with lock:
+                counts["safe"] += 1
+
+        @pytest.mark.order(5)
+        @pytest.mark.thread_unsafe
+        def test_check_counts():
+            assert counts["unsafe"] == 1
+            assert counts["detected"] == 1
+            assert counts["explicit"] == 2
+            assert counts["safe"] == 4 * 3
+    """)
+
+    result = pytester.runpytest("--parallel-threads=4", "--iterations=3", "-v")
+    assert result.ret == 0
+
+
+def test_thread_unsafe_with_iterations_only_cli(pytester):
+    pytester.makepyfile("""
+        import pytest
+
+        counts = {"unsafe": 0}
+
+        @pytest.mark.order(1)
+        @pytest.mark.thread_unsafe
+        def test_marked_thread_unsafe(num_iterations):
+            assert num_iterations == 1
+            counts["unsafe"] += 1
+
+        @pytest.mark.order(2)
+        @pytest.mark.thread_unsafe
+        def test_check_counts():
+            assert counts["unsafe"] == 1
+    """)
+
+    result = pytester.runpytest("--iterations=3", "-v")
+    assert result.ret == 0
